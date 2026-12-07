@@ -1,7 +1,7 @@
 #!/bin/bash -eux
 
 # Each build job writes its own epoch_job_start.txt, don't overwrite it on unpack.
-tar --exclude='.git' --exclude='helium-chromium/.git' --exclude='epoch_job_start.txt' -c -f - .| zstd -vv -11 -T0 -o build_resources.tar.zst
+tar --exclude='build_resources.tar.zst' --exclude='upload_build_resources' --exclude='.git' --exclude='helium-chromium/.git' --exclude='epoch_job_start.txt' -c -f - .| zstd -vv -3 -T0 -o build_resources.tar.zst
 
 sha256sum ./build_resources.tar.zst | tee ./build_resources_sums.txt
 

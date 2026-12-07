@@ -1,6 +1,6 @@
 name: Check patch series correctness
 
-on: [push, pull_request]
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -12,6 +12,7 @@ jobs:
     - uses: actions/checkout@v4
       with:
         submodules: true
+        ssh-key: ${{ secrets.BREATHE_DEPLOY_KEY }}
         persist-credentials: false
     - uses: actions/setup-python@v5
       with:

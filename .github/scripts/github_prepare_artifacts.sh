@@ -12,34 +12,28 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   # For packaging
   _helium_version=$(python3 "$_main_repo/utils/helium_version.py" --tree "$_main_repo" --platform-tree "$_root_dir" --print)
 
-  _file_name="helium_${_helium_version}_${_target_cpu}-macos.dmg"
+  _chromium_version=$(cat "$_main_repo/chromium_version.txt")
+  _file_name="helium-breathe_${_chromium_version}-${_helium_version}_${_target_cpu}-macos.dmg"
   _hash_name="${_file_name}.hashes.md"
+  _app="$_src_dir/out/Default/Helium.app"
+  _plist="$_app/Contents/Info.plist"
 
-  cd "$_src_dir"
-
-  xattr -cs out/Default/Helium.app
-
-  # Prepar the certificate for app signing
-  echo $MACOS_CERTIFICATE | base64 --decode > "$TMPDIR/certificate.p12"
-
-  security create-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
-  security default-keychain -s build.keychain
-  security unlock-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
-  security import "$TMPDIR/certificate.p12" -k build.keychain -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
-  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_CI_KEYCHAIN_PWD" build.keychain
-
-  if ! [ -z "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
-    export PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_PATH=$(mktemp)
-    echo "$PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64" \
-      | base64 --decode > "$PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_PATH"
+  # Sparkle must not be present in this unsigned test build.
+  test -z "$(find "$_app" -name Sparkle.framework -print)"
+  if /usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$_plist" >/dev/null 2>&1 ||
+     /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$_plist" >/dev/null 2>&1; then
+    echo "Unexpected Sparkle plist keys" >&2
+    exit 1
   fi
-
-  export OUT_DMG_PATH="$_root_dir/$_file_name"
-  "$_root_dir/sign_and_package_app.sh"
-
-  if ! [ -z "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
-    rm -f "$PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_PATH"
-  fi
+  xattr -cs "$_app"
+  codesign --force --deep --sign - "$_app"
+  codesign --verify --deep "$_app"
+  _stage=$(mktemp -d "$_src_dir/out/Default/breathe-dmg.XXXXXX")
+  ditto "$_app" "$_stage/Helium.app"
+  ln -s /Applications "$_stage/Applications"
+  hdiutil create -ov -format UDZO -volname 'Helium Breathe' \
+    -srcfolder "$_stage" "$_root_dir/$_file_name"
+  rm -rf "$_stage"
 
   cd "$_root_dir"
   echo -e "md5: \nsha1: \nsha256: " | tee ./hash_types.txt
@@ -56,39 +50,17 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   mkdir -p release_asset
   mv "$_file_name" release_asset/
 
-  if [ "$_target_cpu" = "x86_64" ]; then
-    DELTA_ARG="--x86"
-  else
-    DELTA_ARG="--arm"
-  fi
-
-  PATH="$_src_dir/out/Default:$PATH" python3 "$_root_dir/devutils/generate_sparkle_deltas.py" \
-    "$DELTA_ARG" "./release_asset/$_file_name" \
-    --out ./release_asset
-
-  {
-    echo 'deltas<<EOF'
-    find ./release_asset/ -name '*.delta'
-    echo EOF
-  } >> "$GITHUB_OUTPUT"
-
   ls -kahl release_asset/
   du -hs release_asset/
 fi
 
-gsync --file-system "$_src_dir"
-
-# Needs to be compressed to stay below GitHub's upload limit 2 GB (?!) 2020-11-24; used to be  5-8GB (?)
-tar -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
-
-sha256sum ./build_src.tar.zst | tee ./sums.txt
-
-mkdir -p upload_part_build
-mv build_src.tar.zst sums.txt upload_part_build/
-cp -va ./*.log upload_part_build/
-
-ls -kahl upload_part_build/
-du -hs upload_part_build/
+if [ ! -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
+  gsync --file-system "$_src_dir"
+  tar -C build -c -f - src | zstd -vv -3 -T0 -o build_src.tar.zst
+  sha256sum ./build_src.tar.zst | tee ./sums.txt
+  mkdir -p upload_part_build
+  mv build_src.tar.zst sums.txt upload_part_build/
+fi
 
 mkdir upload_logs
 mv -vn ./*.log upload_logs/

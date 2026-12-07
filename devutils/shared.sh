@@ -74,13 +74,8 @@ write_gn_args() {
 
   if [ "$mode" = ci ]; then
     echo 'cc_wrapper="sccache"' >> "$args"
-    if [ -n "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
-      echo 'include_branded_entitlements=true' >> "$args"
-    fi
-    if [ -n "${PROD_MACOS_SPARKLE_ED_PUB_KEY:-}" ]; then
-      echo 'enable_sparkle=true' >> "$args"
-      printf 'sparkle_ed_key="%s"\n' "$PROD_MACOS_SPARKLE_ED_PUB_KEY" >> "$args"
-    fi
+    echo 'is_component_build=false' >> "$args"
+    echo 'enable_sparkle=false' >> "$args"
     echo 'symbol_level=1' >> "$args"
   else
     if [ "$mode" = dev ] && [ -n "${SISO_REAPI_ADDRESS:-}" ]; then

@@ -1,6 +1,6 @@
 name: Sanity check
 
-on: [push, pull_request]
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     name: ${{ matrix.check }}
-    runs-on: macos-latest
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
@@ -17,6 +17,7 @@ jobs:
     - uses: actions/checkout@v4
       with:
         submodules: true
+        ssh-key: ${{ secrets.BREATHE_DEPLOY_KEY }}
         persist-credentials: false
     - uses: actions/setup-python@v6
       with:
