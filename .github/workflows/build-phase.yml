@@ -53,7 +53,7 @@ jobs:
           source ./devutils/shared.sh
           configure_build '${{ inputs.arch }}' ci | tee -a github_actions_build_${{ inputs.arch }}.log
           cat build/src/out/Default/args.gn
-          echo 'GN configuration completed for Breathe arm64' 
+          echo 'GN configuration completed for Breathe arm64'
       - name: Get previous logs
         if: ${{ inputs.resume }}
         uses: actions/download-artifact@v4

@@ -1,4 +1,5 @@
 name: Prepare build environment
+description: Install build tools and select Xcode 26.5
 runs:
   using: composite
   steps:

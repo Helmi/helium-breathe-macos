@@ -1,10 +1,12 @@
 name: Build Helium
+description: Build and checkpoint or package the Breathe test binary
 inputs:
   arch:
+    description: Target CPU architecture
     required: true
-    type: string
 outputs:
   status:
+    description: Whether compilation is running or finished
     value: ${{ steps.build.outputs.status }}
 runs:
   using: composite
