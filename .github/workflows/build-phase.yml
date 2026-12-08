@@ -10,6 +10,10 @@ permissions:
 on:
   workflow_call:
     inputs:
+      stage_minutes:
+        required: false
+        type: number
+        default: 0
       arch:
         required: true
         type: string
@@ -71,3 +75,4 @@ jobs:
         id: build
         with:
           arch: ${{ inputs.arch }}
+          stage_minutes: ${{ inputs.stage_minutes }}

@@ -15,7 +15,10 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   _chromium_version=$(cat "$_main_repo/chromium_version.txt")
   _file_name="helium-breathe_${_chromium_version}-${_helium_version}_${_target_cpu}-macos.dmg"
   _hash_name="${_file_name}.hashes.md"
-  _app="$_src_dir/out/Default/Helium.app"
+  _product_fullname=$(sed -n 's/^PRODUCT_FULLNAME=//p' "$_src_dir/chrome/app/theme/chromium/BRANDING")
+  test -n "$_product_fullname"
+  _app_name="${_product_fullname}.app"
+  _app="$_src_dir/out/Default/$_app_name"
   _plist="$_app/Contents/Info.plist"
 
   # Sparkle must not be present in this unsigned test build.
@@ -29,7 +32,7 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   codesign --force --deep --sign - "$_app"
   codesign --verify --deep "$_app"
   _stage=$(mktemp -d "$_src_dir/out/Default/breathe-dmg.XXXXXX")
-  ditto "$_app" "$_stage/Helium.app"
+  ditto "$_app" "$_stage/$_app_name"
   ln -s /Applications "$_stage/Applications"
   hdiutil create -ov -format UDZO -volname 'Helium Breathe' \
     -srcfolder "$_stage" "$_root_dir/$_file_name"
@@ -56,7 +59,12 @@ fi
 
 if [ ! -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   gsync --file-system "$_src_dir"
-  tar -C build -c -f - src | zstd -vv -3 -T0 -o build_src.tar.zst
+  # Siso requires exact mtimes, including nanoseconds, for local outputs.
+  # Explicit pax keeps the checkpoint independent of the tar default format.
+  test -s "$_src_dir/out/Default/.siso_fs_state"
+  test -s "$_src_dir/out/Default/.siso_deps"
+  ls -la "$_src_dir/out/Default/".siso*
+  tar --format pax -C build -c -f - src | zstd -vv -3 -T0 -o build_src.tar.zst
   sha256sum ./build_src.tar.zst | tee ./sums.txt
   mkdir -p upload_part_build
   mv build_src.tar.zst sums.txt upload_part_build/

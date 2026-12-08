@@ -10,6 +10,10 @@ permissions:
 on:
   workflow_call:
     inputs:
+      stage_minutes:
+        required: false
+        type: number
+        default: 0
       arch:
         required: true
         type: string
@@ -56,6 +60,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
 
   build_job_02:
     needs: build_job_01
@@ -65,6 +70,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_03:
@@ -75,6 +81,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_04:
@@ -85,6 +92,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_05:
@@ -95,6 +103,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_06:
@@ -105,6 +114,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_07:
@@ -115,6 +125,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_08:
@@ -125,6 +136,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_09:
@@ -135,6 +147,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
 
   build_job_10:
@@ -145,4 +158,5 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      stage_minutes: ${{ inputs.stage_minutes }}
       resume: true
