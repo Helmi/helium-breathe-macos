@@ -61,6 +61,13 @@ prepare_sources() {
   helium_resources
 }
 
+fetch_pgo_profile() {
+  local arch="$1" profile="$_src_dir/chrome/build/pgo_profiles/helium.profdata"
+
+  rm -f "$profile"
+  python3 "$_main_repo/utils/pgo_profile.py" --id "macos-$arch" -o "$profile" && [ -f "$profile" ]
+}
+
 write_gn_args() {
   local arch="$1" mode="$2" args="$_out_dir/args.gn"
   local target_cpu=arm64
@@ -78,7 +85,7 @@ write_gn_args() {
     echo 'enable_sparkle=false' >> "$args"
     echo 'symbol_level=1' >> "$args"
   else
-    if [ "$mode" = dev ] && [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
+    if { [ "$mode" = dev ] || [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; } && [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
       echo 'use_remoteexec = true' >> "$args"
     elif command -v sccache >/dev/null 2>&1; then
       echo 'cc_wrapper="sccache"' >> "$args"
@@ -97,8 +104,13 @@ write_gn_args() {
     fi
   fi
 
-  if [ "$mode" != dev ]; then
+  if [ "$mode" = ci ]; then
+    # CI uses the Chromium mac-arm profile fetched with the build resources.
     echo 'chrome_pgo_phase=2' >> "$args"
+  elif [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
+    cat "$_main_repo/devutils/pgo/instrument.gn" >> "$args"
+  elif [ "$mode" != dev ] && fetch_pgo_profile "$arch"; then
+    echo 'pgo_data_path = "//chrome/build/pgo_profiles/helium.profdata"' >> "$args"
   fi
 }
 
