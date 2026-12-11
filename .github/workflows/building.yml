@@ -36,6 +36,9 @@ jobs:
       - name: Download and unpack required resources
         run: |
           set -o pipefail
+          # Apple's tar fails on these zstd archives; use native zstd support here only.
+          PATH="$(brew --prefix libarchive)/bin:$PATH"
+          export PATH
           tar --version
           df -h .
           source ./devutils/shared.sh
