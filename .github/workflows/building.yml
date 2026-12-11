@@ -36,8 +36,11 @@ jobs:
       - name: Download and unpack required resources
         run: |
           set -o pipefail
+          tar --version
+          df -h .
           source ./devutils/shared.sh
           prepare_sources
+          df -h .
           profile="$(cat build/src/chrome/build/mac-arm.pgo.txt)"
           mkdir -p build/src/chrome/build/pgo_profiles
           curl --fail --location --retry 3 "https://storage.googleapis.com/chromium-optimization-profiles/pgo_profiles/$profile" \
